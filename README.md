@@ -4,6 +4,12 @@ KT 회선에서만 Cloudflare 뒤의 서비스가 느린 문제를 진단하고 
 
 *Claude Code skills that diagnose and fix slow Cloudflare Free-zone hosts on Korea Telecom (AS4766), where traffic enters Cloudflare in the US instead of Seoul.*
 
+## 만든 이유
+
+요즘 1인 개발을 하시는 분들이 많아졌습니다. Cloudflare Free 플랜을 쓰는 분들도 많아졌습니다.
+그만큼 "KT에서만 느리다"는 같은 문제를 겪는 분들도 많습니다. 그런데 원인과 해결 방법을 찾기가 참 어렵습니다.
+그래서 직접 겪고 해결한 과정을 Claude Code skill로 만들어 배포합니다.
+
 ## 문제
 
 | 회선 | Free 존 호스트의 진입 지점 | 요청 1번의 첫 바이트 |
