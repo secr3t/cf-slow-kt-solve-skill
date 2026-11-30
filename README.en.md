@@ -26,7 +26,7 @@ The range that pages.dev gets (172.66.x, `13335:20000`) is connected in Seoul, a
 Cloudflare does not publish what these communities mean. The mapping above is observed, not documented.
 The Cloudflare edge picks the site by host name, so changing only the IP that clients connect to (to a pages.dev-range IP) fixes it.
 
-In the author's checks and in unofficial reports, the Pro and Business plans, IPv6, and re-adding the zone do not fix it. See [solve/SKILL.md](skills/solve/SKILL.md) for details.
+In the author's checks and in unofficial reports, the Pro and Business plans, IPv6, and re-adding the zone do not fix it. See [solve/SKILL.en.md](skills/solve/SKILL.en.md) for details.
 
 ## Skills
 
@@ -35,7 +35,8 @@ In the author's checks and in unofficial reports, the Pro and Business plans, IP
 | `doctor` | Diagnose on your own with a KT device (fixed line, phone hotspot, or phone browser). Measures the colo and first-byte time per host, and measures in advance what happens with a pages.dev IP | Not needed |
 | `solve` | Fixes each host by its type: a Pages custom domain becomes DNS only; an API or file host gets a pages.dev entry (a Pages Function proxy) | Needed for automatic changes |
 
-The skill files are in Korean. Claude reads them and can answer you in English.
+Claude Code loads `SKILL.md`, which is in Korean. Claude reads it and answers you in your language.
+English translations are in [doctor/SKILL.en.md](skills/doctor/SKILL.en.md) and [solve/SKILL.en.md](skills/solve/SKILL.en.md).
 
 ## Install
 
@@ -52,6 +53,13 @@ Or copy the skill folders:
 git clone https://github.com/secr3t/cf-slow-kt-solve-skill
 cp -R cf-slow-kt-solve-skill/skills/doctor ~/.claude/skills/doctor
 cp -R cf-slow-kt-solve-skill/skills/solve ~/.claude/skills/solve
+```
+
+To load the English skill files instead, replace `SKILL.md` after copying:
+
+```bash
+mv ~/.claude/skills/doctor/SKILL.en.md ~/.claude/skills/doctor/SKILL.md
+mv ~/.claude/skills/solve/SKILL.en.md ~/.claude/skills/solve/SKILL.md
 ```
 
 A manual install is called as `/doctor` and `/solve`. If you already have skills with these names, use the plugin install.

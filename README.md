@@ -37,6 +37,8 @@ Cloudflare edge는 Host 이름으로 사이트를 고르므로, 접속 IP만 pag
 | `doctor` | KT 기기(유선, 폰 핫스팟, 폰 브라우저)로 혼자 진단한다. 호스트별 colo와 첫 바이트를 재고, pages.dev IP로 바꿨을 때의 값을 미리 잰다 | 필요 없음 |
 | `solve` | 호스트 종류에 맞게 고친다. Pages 사용자 도메인은 DNS only로, API·파일 호스트는 pages.dev 입구(Pages Function 프록시)로 | 자동 진행에 필요 |
 
+각 skill 폴더의 `SKILL.en.md`는 `SKILL.md`의 영어 번역입니다. Claude Code는 `SKILL.md`만 읽습니다.
+
 ## 설치
 
 Claude Code 플러그인으로 설치합니다.
