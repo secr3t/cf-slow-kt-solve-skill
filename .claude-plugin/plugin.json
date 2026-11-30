@@ -1,0 +1,9 @@
+{
+  "name": "cf-kt",
+  "version": "0.1.0",
+  "description": "KT(AS4766)에서 Cloudflare Free 존 호스트가 LAX로 들어가 느린 문제의 진단(doctor)과 해결(solve).",
+  "author": { "name": "secr3t", "url": "https://github.com/secr3t" },
+  "repository": "https://github.com/secr3t/cf-slow-kt-solve-skill",
+  "license": "MIT",
+  "keywords": ["cloudflare", "kt", "korea", "latency", "pages", "workers"]
+}

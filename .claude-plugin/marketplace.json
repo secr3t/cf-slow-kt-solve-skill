@@ -1,0 +1,14 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "cf-slow-kt-solve-skill",
+  "description": "KT 회선에서 Cloudflare Free 존이 미국으로 우회해 느린 문제를 진단(doctor)하고 고친다(solve).",
+  "owner": { "name": "secr3t", "url": "https://github.com/secr3t" },
+  "plugins": [
+    {
+      "name": "cf-kt",
+      "description": "KT(AS4766)에서 Cloudflare Free 존 호스트가 LAX로 들어가는 문제의 진단(doctor)과 해결(solve).",
+      "source": "./",
+      "category": "devops"
+    }
+  ]
+}

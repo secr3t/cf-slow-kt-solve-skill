@@ -1,0 +1,16 @@
+# pages.dev 입구 프로젝트. 프로젝트는 반드시 `wrangler pages project create <name> --production-branch main --force`로 만든다.
+# wrangler 4.x(4.169.1에서 확인)는 --force가 없으면 새 프로젝트를 Workers로 만든다. 그러면 workers.dev 대역 IP를 받아 KT가 다시 미국으로 들어간다.
+name = "example-edge"
+pages_build_output_dir = "site"
+compatibility_date = "2026-10-01"
+
+# 방식 A (권장): 같은 계정의 Worker로 넘긴다. 아래 주석을 풀고 [vars]의 ORIGIN을 지운다.
+# [[services]]
+# binding = "API"
+# service = "my-api-worker"
+
+# 방식 B: 원 호스트로 넘긴다.
+[vars]
+ORIGIN = "https://api.example.com"
+# 넘기지 않을 경로. 쉼표로 구분한다. 예: "/admin,/api/admin"
+DENY_PREFIXES = ""
