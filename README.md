@@ -1,5 +1,7 @@
 # cf-slow-kt-solve-skill
 
+**한국어** | [English](README.en.md)
+
 KT 회선에서만 Cloudflare 뒤의 서비스가 느린 문제를 진단하고 고치는 Claude Code skill입니다.
 
 *Claude Code skills that diagnose and fix slow Cloudflare Free-zone hosts on Korea Telecom (AS4766), where traffic enters Cloudflare in the US instead of Seoul.*
