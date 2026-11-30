@@ -47,6 +47,7 @@ bash "${CLAUDE_SKILL_DIR}/scripts/kt-doctor.sh" api.example.com assets.example.c
 스크립트는 호스트마다 `https://<host>/cdn-cgi/trace`를 3번 요청합니다.
 같은 요청을 `curl --resolve <host>:443:<pages.dev IP>`로 다시 합니다(가정 측정).
 호스트 IP의 community는 RIPE RIS에서 조회합니다.
+출력 언어는 로캘이 `ko`면 한국어, 다른 언어면 영어입니다. 로캘이 없으면 접속 국가가 KR일 때 한국어입니다. `KT_DOCTOR_LANG=ko|en`으로 정할 수 있습니다. 사용자에게 보고할 때는 사용자의 언어로 옮깁니다.
 
 출력 예 (KT 유선, 2026-11 실측):
 

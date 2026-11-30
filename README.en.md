@@ -35,7 +35,7 @@ In the author's checks and in unofficial reports, the Pro and Business plans, IP
 | `doctor` | Diagnose on your own with a KT device (fixed line, phone hotspot, or phone browser). Measures the colo and first-byte time per host, and measures in advance what happens with a pages.dev IP | Not needed |
 | `solve` | Fixes each host by its type: a Pages custom domain becomes DNS only; an API or file host gets a pages.dev entry (a Pages Function proxy) | Needed for automatic changes |
 
-The skill files and script output are in Korean. Claude reads them in any language and can answer you in English.
+The skill files are in Korean. Claude reads them and can answer you in English.
 
 ## Install
 
@@ -72,14 +72,18 @@ bash skills/doctor/scripts/kt-doctor.sh api.example.com www.example.com
 ```
 
 ```
-회선: AS4766 KIXS-AS-KR-KR - Korea Telecom
-가정 측정 IP: 172.66.44.226 (community 20000)
+Line: AS4766 KIXS-AS-KR-KR - Korea Telecom
+What-if IP: 172.66.44.226 (community 20000)
 
 host                           dns_ip          community colo  ttfb_s      | whatif ttfb_s
 api.example.com                104.21.x.x      20030     LAX   0.44~0.45   | ICN    0.03~0.07
+
+Verdict: api.example.com enters LAX now. With a pages.dev-range IP it enters Seoul (ICN). The solve skill can fix it.
 ```
 
-`회선` is your line (ASN), `가정 측정 IP` is the pages.dev IP used for the what-if test, and `whatif` is the result when the same host is reached through that IP.
+`whatif` is the result when the same host is reached through a pages.dev-range IP.
+
+The output language follows your locale: Korean for a `ko` locale, English for any other language. With no locale set, it is Korean when you connect from Korea. Set `KT_DOCTOR_LANG=ko` or `KT_DOCTOR_LANG=en` to choose.
 
 ## Cloudflare API token
 

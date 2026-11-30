@@ -71,6 +71,8 @@ cp -R cf-slow-kt-solve-skill/skills/solve ~/.claude/skills/solve
 bash skills/doctor/scripts/kt-doctor.sh api.example.com www.example.com
 ```
 
+출력 언어는 로캘을 따릅니다. 로캘이 `ko`면 한국어, 다른 언어면 영어입니다. 로캘이 없으면 접속 국가가 한국일 때 한국어입니다. `KT_DOCTOR_LANG=ko` 또는 `KT_DOCTOR_LANG=en`으로 정할 수도 있습니다.
+
 ```
 회선: AS4766 KIXS-AS-KR-KR - Korea Telecom
 가정 측정 IP: 172.66.44.226 (community 20000)
