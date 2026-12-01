@@ -1,6 +1,6 @@
 ---
 name: solve
-description: KT 회선에서 Cloudflare Free 존 호스트가 미국(LAX 등)으로 들어가 느린 문제를 고친다. 정적 사이트는 DNS only로 바꾸고, API·파일 호스트는 pages.dev 입구(Pages Function 프록시)를 만들어 KT가 서울(ICN)에서 들어오게 한다. Use after the doctor skill shows a Cloudflare host landing outside ICN on KT / Korea Telecom while a pages.dev IP lands in ICN. 자동 진행에는 Cloudflare API 토큰(CLOUDFLARE_API_TOKEN)이 필요하다.
+description: KT 회선에서 Cloudflare Free 존 호스트가 미국(LAX 등)으로 들어가 느린 문제를 고친다. 정적 사이트는 DNS only로 바꾸고, API·파일 호스트는 pages.dev 입구(Pages Function 프록시)를 만들어 KT가 서울(ICN)에서 들어오게 한다. Worker 라우트로 서비스하는 호스트는 존 안 DNS only 레코드로 주소를 그대로 두고 고칠 수 있다. Use after the doctor skill shows a Cloudflare host landing outside ICN on KT / Korea Telecom while a pages.dev IP lands in ICN. 자동 진행에는 Cloudflare API 토큰(CLOUDFLARE_API_TOKEN)이 필요하다.
 ---
 
 # KT 회선 Cloudflare 지연 해결 (solve)
@@ -28,7 +28,8 @@ community의 뜻은 Cloudflare가 공개하지 않았습니다. 위 대응은 �
 | Account · Cloudflare Pages · Edit | 방법 2: 입구 프로젝트 만들기와 배포 |
 | Account · Account Settings · Read | wrangler가 계정 ID를 찾을 때 (`CLOUDFLARE_ACCOUNT_ID`를 주면 없어도 된다) |
 | Zone · Zone · Read | 호스트의 존과 DNS 레코드 찾기 |
-| Zone · DNS · Edit | 방법 1: DNS only 전환 |
+| Zone · DNS · Edit | 방법 1·3: DNS 레코드 바꾸기 |
+| Zone · Workers Routes · Edit | 방법 3: Worker 라우트 만들기 (라우트가 이미 있으면 없어도 된다) |
 
 Zone Resources는 대상 존 하나로 좁힙니다. 토큰은 셸 환경 변수로만 넘깁니다.
 
@@ -38,7 +39,7 @@ export CLOUDFLARE_ACCOUNT_ID=...     # 선택
 ```
 
 주의: 토큰 값을 파일, 커밋, 대화에 쓰지 마십시오.
-주의: `wrangler login`(OAuth) 토큰에는 DNS 권한이 없습니다. 방법 1에는 API 토큰이 필요합니다.
+주의: `wrangler login`(OAuth) 토큰에는 DNS 권한이 없습니다. 방법 1과 방법 3에는 API 토큰이 필요합니다.
 
 토큰 확인 (존 조회가 되면 충분합니다):
 
@@ -61,7 +62,7 @@ curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
 |---|---|
 | Pages 프로젝트의 사용자 도메인 (CNAME → `<project>.pages.dev`, Pages의 Custom domains에 Active) | 방법 1: DNS only |
 | API (Worker 라우트·사용자 도메인, 또는 원 서버 프록시), R2 사용자 도메인, 그 밖의 프록시 호스트 | 방법 2: pages.dev 입구 |
-| 주소를 바꿀 수 없는 옛 클라이언트가 많은 API | 방법 2 + (필요하면) 방법 3 |
+| Worker 라우트로 서비스하고, 주소를 바꿀 수 없는 클라이언트가 많은 호스트 (apex는 A 레코드만, 제보 기준) | 방법 3: 존 안 DNS only 레코드 + Worker 라우트 (문서에 없는 동작) |
 
 ## 방법 1: DNS only (Pages 사용자 도메인)
 
@@ -79,10 +80,10 @@ curl -s  --resolve www.example.com:443:172.66.x.x https://www.example.com/ | sha
 curl -s -o /dev/null -w '%{ssl_verify_result}\n' --resolve www.example.com:443:172.66.x.x https://www.example.com/   # 0이면 인증서 정상
 ```
 
-대가: 존 규칙(WAF, 캐시 규칙, 리다이렉트 규칙, Page Rules, 존 분석)이 이 호스트에 더는 걸리지 않습니다.
+대가: 존 규칙(WAF, 캐시 규칙, 리다이렉트 규칙, Page Rules, 존 분석)이 이 호스트에 더는 걸리지 않습니다. (Worker 라우트 호스트는 다릅니다. 방법 3의 PoC에서는 존 WAF 규칙 1개가 그대로 걸렸습니다. Pages 사용자 도메인에서는 확인하지 않았습니다.)
 이 대가를 사용자에게 알리고 승인을 받은 뒤에 바꿉니다.
 
-주의: Pages 사용자 도메인이 아닌 호스트(Worker, 원 서버)를 DNS only로 pages.dev에 CNAME하면 522 오류가 납니다(작성자 시도, Pages 문서의 522 설명과 같음). 그런 호스트는 방법 2를 씁니다.
+주의: Pages 사용자 도메인이 아니고 Worker 라우트도 없는 호스트(원 서버만 있는 호스트 등)를 DNS only로 pages.dev에 연결하면 동작하지 않습니다. CNAME이면 522, A 레코드면 "DNS points to prohibited IP"(오류 1000)가 납니다(작성자 PoC, 2026-12-02). Worker 라우트가 있는 호스트는 방법 3을 봅니다. 그 밖의 호스트는 방법 2를 씁니다.
 
 ```bash
 # RECORD_ID는 1단계에서 읽은 값
@@ -152,20 +153,80 @@ curl -s -o /dev/null -w '%{http_code}\n' https://example-edge.pages.dev/<원래 
 - Pages 프로젝트에 사용자 도메인을 붙이고 프록시를 켜면 다시 Free 대역 IP를 받는다. 브랜드 주소가 필요하면 사용자 도메인을 붙인 뒤 방법 1(DNS only)을 적용한다.
 - 측정하지 않은 통신사(SKT, LG U+, KT 모바일)는 폰으로 `/__edge`를 열어 확인한다.
 
-## 방법 3 (고급, 수동): 주소를 바꿀 수 없는 옛 클라이언트
+## 방법 3 (고급): 주소를 그대로 두고 고치기 (존 안 DNS only 레코드 + Worker 라우트)
 
-Cloudflare edge는 IP가 아니라 Host 이름으로 사이트를 고릅니다. 그래서 옛 호스트 이름이 pages.dev 대역 IP를 가리키게 하면 옛 클라이언트도 서울로 들어옵니다.
-작성자는 Cloudflare 존 안의 레코드로 이 IP를 넣는 방법을 확인하지 못했습니다. 그래서 그 호스트의 DNS를 외부 DNS로 위임했습니다.
+Cloudflare edge는 IP가 아니라 Host 이름으로 존과 Worker 라우트를 고릅니다. 그래서 호스트 이름이 pages.dev 대역 IP를 가리키게 하면, 클라이언트 주소를 바꾸지 않아도 서울로 들어옵니다.
+이 방법은 [이슈 #1](https://github.com/secr3t/cf-slow-kt-solve-skill/issues/1)의 제보(2026-12-01)입니다. 작성자가 2026-12-02에 재현했습니다(KT 유선, Free 존의 하위 도메인, IPv4).
 
-1. 옛 호스트를 Worker 라우트(`api.example.com/*`)로 서비스한다. Worker 사용자 도메인은 다른 레코드와 함께 둘 수 없으므로 라우트를 쓴다. 라우트가 동작하려면 자리용 레코드(예: AAAA `100::`, 프록시 켬)가 필요하다.
+주의: Cloudflare [Workers routes 문서](https://developers.cloudflare.com/workers/configuration/routing/routes/)는 라우트 호스트에 프록시 켠 레코드를 요구합니다. 이 방법은 문서에 없는 동작에 기댑니다. Cloudflare가 예고 없이 막을 수 있습니다.
+주의: 막히거나, Worker 라우트나 대상 Pages 프로젝트가 지워지면 이 호스트의 모든 요청이 실패합니다(522, 오류 1000). 느려지는 것이 아니라 장애입니다. 바꾸기 전에 업타임 알림을 걸고, 가능하면 새 이름에서 먼저 시험합니다.
+주의: 운영 DNS를 바꿉니다. 단계마다 사용자 승인을 받습니다.
+
+조건: 그 호스트의 모든 요청에 Worker 라우트가 응답해야 합니다. 라우트 패턴은 호스트 전체(`api.example.com/*`)를 덮어야 합니다. 작성자 PoC에서 라우트가 없으면 CNAME은 522, A 레코드는 오류 1000이 났습니다. edge가 이 레코드를 원 서버로 쓰는 것으로 보입니다(추정).
+
+1. 호스트를 Worker 라우트로 서비스한다. 제보에 따르면 Workers 사용자 도메인이 붙은 이름에는 A/AAAA를 둘 수 없고, NS 위임은 error 81062로 막힌다. 사용자 도메인이면 먼저 라우트로 바꾼다. 이 전환도 운영 변경이며 작성자는 시험하지 않았다. 사용자 도메인을 지우면 그 DNS 레코드도 지워지므로, 라우트와 자리용 레코드(AAAA `100::`, 프록시 켬)를 만들 때까지 호스트가 끊긴다.
+2. Worker가 원 서버로 요청을 넘기면(`fetch(request)`, `passThroughOnException()` 등), 5단계 전에 원 서버를 다른 이름(예: `origin.example.com`)으로 만들고 Worker가 그 이름을 부르도록 배포한다. 작성자 PoC에서 `fetch(request)`로 같은 호스트에 보내면 원 서버가 아니라 Worker 자신의 응답이 돌아왔다(요청이 edge로 돌아와 Worker가 다시 실행된 것으로 보인다).
+3. 바꾸기 전에 그 이름의 모든 레코드를 저장소 밖의 파일로 저장한다. 되돌릴 때 쓴다.
+
+```bash
+curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+  "https://api.cloudflare.com/client/v4/zones/$ZONE_ID/dns_records?name=api.example.com" > dns-backup.json
+```
+
+4. 바꾸기 전에 점검한다. 방법 1의 `curl --resolve` 3줄을 이 호스트의 실제 API 경로에 실행한다. 상태 코드, 응답, `ssl_verify_result=0`을 본다. AAAA를 쓰거나 CNAME을 쓰면 IPv6 회선에서도 `curl -6 --resolve "api.example.com:443:[<dig AAAA 값>]"`로 점검한다. IPv6 점검을 못 하면 A 레코드만 쓴다.
+5. 그 이름의 모든 레코드(A, AAAA, CNAME)를 DNS only(`"proxied":false`) 레코드로 바꾼다. CNAME은 같은 이름의 다른 레코드와 함께 둘 수 없다. 둘 중 하나를 고른다.
+   - CNAME → 내 Pages 프로젝트의 `<project>.pages.dev` (하위 도메인에 권장). IP를 고정하지 않으므로 pages.dev IP가 바뀌어도 따라갈 것으로 본다(IP 변경은 시험하지 못했다). apex에는 쓰지 않는다.
+   - A/AAAA → `dig <project>.pages.dev`의 값. IP를 고정한다. apex는 제보자가 A/AAAA로만 확인했다.
+
+주의: 지우기와 만들기 사이에는 이 이름에 레코드가 없습니다. 아래를 한 번에 실행하고, 실패하면 바로 되돌립니다.
+
+```bash
+# dns-backup.json의 레코드를 모두 지우고 DNS only CNAME을 만든다
+for id in $(python3 -c 'import json;[print(r["id"]) for r in json.load(open("dns-backup.json"))["result"]]'); do
+  curl -sf -o /dev/null -X DELETE -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+    "https://api.cloudflare.com/client/v4/zones/$ZONE_ID/dns_records/$id" || echo "DELETE 실패: $id"
+done
+curl -sf -X POST -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" \
+  "https://api.cloudflare.com/client/v4/zones/$ZONE_ID/dns_records" \
+  --data '{"type":"CNAME","name":"api.example.com","content":"example-edge.pages.dev","proxied":false,"ttl":60}' \
+  || echo "POST 실패: dns-backup.json의 레코드를 바로 다시 만드십시오"
+```
+
+확인: `dig +short api.example.com`의 마지막 줄이 `dig +short <project>.pages.dev`의 값과 같다(2026-12 기준 172.66.x). `doctor`를 다시 실행해 `colo=ICN`을 본다. 실제 API 경로의 응답과 상태 코드를 본다.
+되돌리기: DNS only 레코드를 지우고, `dns-backup.json`의 레코드(type, name, content, proxied, ttl)를 다시 만든다.
+
+작성자 PoC 결과 (2026-12-02, KT 유선, Free 존 하위 도메인, IPv4):
+
+| 레코드 (Worker 라우트 있음) | 진입 | 첫 바이트 |
+|---|---|---|
+| AAAA `100::`, 프록시 켬 | LAX | 0.44~0.47 s |
+| DNS only A → pages.dev IP | ICN | 0.02~0.07 s |
+| DNS only CNAME → `<project>.pages.dev` | ICN (10/10) | 0.06~0.29 s (DoH 조회 포함, 10회 중 6회 0.09 s 미만) |
+
+- 호스트 이름에 거는 존 WAF 사용자 규칙 1개는 두 경로(Free IP, pages.dev IP)에서 똑같이 적용되었다. 다른 존 규칙(Always Use HTTPS, 캐시, 리다이렉트, Rate limiting)은 시험하지 않았다.
+- 인증서는 Universal SSL(`*.example.com`)로 검증을 통과했다.
+- 짧은 POST 본문이 Worker까지 그대로 왔다. `cf-connecting-ip` 헤더도 있었다(값은 확인하지 않았다).
+
+확인하지 않은 것:
+- apex: 제보자는 A/AAAA로 동작을 확인했다. 작성자는 시험하지 않았다.
+- IPv6(AAAA 경로), 장기 안정성.
+- SKT, LG U+, KT 모바일: 제보자는 Globalping으로 SK브로드밴드와 LG U+도 ICN임을 확인했다. 작성자는 측정하지 않았다. 폰으로 확인하는 방법은 `doctor`에 있다.
+- 두 단계 이상 하위 도메인(`a.b.example.com`): Universal SSL은 보통 한 단계만 덮는다(일반 규칙, 시험하지 않음).
+
+A/AAAA를 고르면 IP를 고정합니다. Cloudflare가 pages.dev IP를 바꾸면 이 호스트만 끊깁니다. 주기적으로 `dig`로 비교하십시오.
+제보: Worker 안에서 DoH로 `*.pages.dev`를 조회하면 가끔 `188.114.96.x`, `2a06:98c1:…` 같은 내부 주소가 돌아옵니다. 감시를 Worker로 만들면 이 값은 거릅니다.
+
+### 대안: 외부 DNS 위임 (작성자가 처음 쓴 방법)
+
+존 안 레코드를 쓸 수 없을 때만 씁니다. apex에는 쓸 수 없습니다.
+
+1. 옛 호스트를 Worker 라우트로 서비스하고, 자리용 레코드(예: AAAA `100::`, 프록시 켬)를 둔다.
 2. 외부 DNS(클라우드 DNS 등)에 그 호스트 이름의 존을 만들고 A/AAAA를 `dig <입구>.pages.dev`의 값과 같게 넣는다.
 3. Cloudflare 존에 그 호스트의 NS 레코드 4개를 넣어 외부 DNS로 위임한다.
 
 주의: 위임하는 동안 자리용 레코드와 Worker 라우트를 지우지 마십시오. 되돌릴 때 이 레코드가 다시 응답합니다.
-위험: IP를 고정합니다. Cloudflare가 pages.dev IP를 바꾸면 옛 호스트만 끊깁니다. 주기적으로 `dig`로 비교하십시오.
+위험: IP를 고정합니다. 위의 A/AAAA와 같은 위험입니다.
 되돌리기: NS 레코드 4개를 지웁니다. 자리용 레코드가 다시 응답합니다.
-모든 클라이언트가 새 주소로 옮겨가면 위임과 외부 DNS 존을 지웁니다.
-이 방법은 DNS 위임을 바꾸므로 사용자에게 단계마다 확인을 받고 진행합니다.
 
 ## 효과가 없는 방법 (시도하지 않는다)
 
@@ -176,7 +237,7 @@ Cloudflare edge는 IP가 아니라 Host 이름으로 사이트를 고릅니다. 
 | IPv6, 존 삭제 후 재등록 | AAAA도 같은 등급이다. 재등록해도 같은 대역에서 받는다 |
 | Pages 사용자 도메인 (프록시 켬) | Free 대역 IP를 다시 받는다 |
 | workers.dev 주소, Workers 사용자 도메인 | 같은 Free 대역이다 |
-| Worker·원 서버 호스트를 DNS only로 pages.dev에 CNAME | 522 오류 (Pages 사용자 도메인이 아님) |
+| Worker 라우트가 없는 호스트를 DNS only로 pages.dev에 연결 | CNAME은 522, A는 오류 1000 (추정: edge가 그 레코드를 원 서버로 쓴다). Pages 사용자 도메인이면 방법 1 |
 
 ## 실측 예 (KT 유선, 2026-11)
 
@@ -185,6 +246,7 @@ Cloudflare edge는 IP가 아니라 Host 이름으로 사이트를 고릅니다. 
 | API 콜드 요청 | LAX, 0.85~1.35 s | 입구 ICN, 0.05~0.18 s |
 | 이미지·음성 첫 바이트 | LAX, 0.46~0.69 s | 입구 ICN, 0.04~0.12 s |
 | 웹 첫 바이트 (방법 1) | LAX, 1.2~2.0 s | ICN, 0.06~0.23 s |
+| Worker 라우트 호스트 (방법 3, 2026-12 PoC) | LAX, 0.44~0.47 s | ICN, 0.02~0.07 s |
 
 ## 보고
 

@@ -35,7 +35,7 @@ Cloudflare edge는 Host 이름으로 사이트를 고르므로, 접속 IP만 pag
 | Skill | 하는 일 | Cloudflare API 토큰 |
 |---|---|---|
 | `doctor` | KT 기기(유선, 폰 핫스팟, 폰 브라우저)로 혼자 진단한다. 호스트별 colo와 첫 바이트를 재고, pages.dev IP로 바꿨을 때의 값을 미리 잰다 | 필요 없음 |
-| `solve` | 호스트 종류에 맞게 고친다. Pages 사용자 도메인은 DNS only로, API·파일 호스트는 pages.dev 입구(Pages Function 프록시)로 | 자동 진행에 필요 |
+| `solve` | 호스트 종류에 맞게 고친다. Pages 사용자 도메인은 DNS only로, API·파일 호스트는 pages.dev 입구(Pages Function 프록시)로. Worker 라우트 호스트는 존 안 DNS only 레코드로 주소를 그대로 두고 고칠 수도 있다(Cloudflare 문서에 없는 동작이라 예고 없이 막힐 수 있다) | 자동 진행에 필요 |
 
 각 skill 폴더의 `SKILL.en.md`는 `SKILL.md`의 영어 번역입니다. Claude Code는 `SKILL.md`만 읽습니다.
 
@@ -92,7 +92,8 @@ api.example.com                104.21.x.x      20030     LAX   0.44~0.45   | ICN
 | Account · Cloudflare Pages · Edit | pages.dev 입구 만들기와 배포 |
 | Account · Account Settings · Read | wrangler의 계정 찾기 (`CLOUDFLARE_ACCOUNT_ID`를 주면 생략) |
 | Zone · Zone · Read | 존과 DNS 레코드 찾기 |
-| Zone · DNS · Edit | DNS only 전환 |
+| Zone · DNS · Edit | DNS only 전환, 방법 3의 레코드 교체 |
+| Zone · Workers Routes · Edit | 방법 3의 Worker 라우트 만들기 (이미 있으면 필요 없음) |
 
 `wrangler login`의 OAuth 토큰에는 DNS 권한이 없습니다.
 
@@ -108,6 +109,7 @@ api.example.com                104.21.x.x      20030     LAX   0.44~0.45   | ICN
 
 - 2026-11 KT 유선에서 직접 측정했습니다. LG U+ 값은 LG U+ 망의 데이터센터 VM에서 잰 값입니다(가정 회선 아님).
 - community는 RIPE RIS(`stat.ripe.net/data/looking-glass`)에서 관찰했습니다. Cloudflare의 공식 설명은 없습니다.
+- 방법 3(존 안 DNS only 레코드 + Worker 라우트)은 [이슈 #1](https://github.com/secr3t/cf-slow-kt-solve-skill/issues/1)의 제보입니다. 2026-12-02에 작성자가 KT 유선에서 재현했습니다.
 - Cloudflare 블로그 [Bandwidth Costs Around the World](https://blog.cloudflare.com/bandwidth-costs-around-the-world/) (2016)는 Korea Telecom을 비싼 망 6곳 중 하나로 들고, Free 고객을 그 망들에서 뺐다고 씁니다. 지금의 community 구조를 설명하는 글은 아니므로 배경으로만 읽으십시오.
 
 ## 라이선스

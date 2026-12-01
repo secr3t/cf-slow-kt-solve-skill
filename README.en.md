@@ -33,7 +33,7 @@ In the author's checks and in unofficial reports, the Pro and Business plans, IP
 | Skill | What it does | Cloudflare API token |
 |---|---|---|
 | `doctor` | Diagnose on your own with a KT device (fixed line, phone hotspot, or phone browser). Measures the colo and first-byte time per host, and measures in advance what happens with a pages.dev IP | Not needed |
-| `solve` | Fixes each host by its type: a Pages custom domain becomes DNS only; an API or file host gets a pages.dev entry (a Pages Function proxy) | Needed for automatic changes |
+| `solve` | Fixes each host by its type: a Pages custom domain becomes DNS only; an API or file host gets a pages.dev entry (a Pages Function proxy). A host served by a Worker route can also keep its address with an in-zone DNS-only record (undocumented Cloudflare behavior; it can stop without notice) | Needed for automatic changes |
 
 Claude Code loads `SKILL.md`, which is in Korean. Claude reads it and answers you in your language.
 English translations are in [doctor/SKILL.en.md](skills/doctor/SKILL.en.md) and [solve/SKILL.en.md](skills/solve/SKILL.en.md).
@@ -102,7 +102,8 @@ The output language follows your locale: Korean for a `ko` locale, English for a
 | Account · Cloudflare Pages · Edit | Creating and deploying the pages.dev entry |
 | Account · Account Settings · Read | Letting wrangler find the account (not needed if you set `CLOUDFLARE_ACCOUNT_ID`) |
 | Zone · Zone · Read | Finding the zone and DNS records |
-| Zone · DNS · Edit | Switching a record to DNS only |
+| Zone · DNS · Edit | Switching a record to DNS only, replacing the record in Method 3 |
+| Zone · Workers Routes · Edit | Creating the Worker route in Method 3 (not needed if it exists) |
 
 The OAuth token from `wrangler login` has no DNS permission.
 
@@ -118,6 +119,7 @@ The `doctor` script sends requests to:
 
 - Measured directly on a KT fixed line in November 2026. The LG U+ value comes from a data-center VM on the LG U+ network, not a home line.
 - The communities were observed in RIPE RIS (`stat.ripe.net/data/looking-glass`). Cloudflare has no official explanation of them.
+- Method 3 (in-zone DNS-only record + Worker route) comes from a report in [issue #1](https://github.com/secr3t/cf-slow-kt-solve-skill/issues/1). The author reproduced it on a KT fixed line on 2026-12-02.
 - The Cloudflare blog post [Bandwidth Costs Around the World](https://blog.cloudflare.com/bandwidth-costs-around-the-world/) (2016) names Korea Telecom as one of six expensive networks and says Free customers were moved off them. It does not describe today's community structure, so read it as background only.
 
 ## License
